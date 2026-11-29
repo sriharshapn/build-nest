@@ -131,6 +131,54 @@ def visualiser():
     return render_template("soon.html", title="AI Room Visualiser", text="Feature 3 is the next build. Your saved designs will carry over.")
 
 
+@app.route("/floor-plan-studio")
+def floor_plan_studio():
+    uid_q = f"?userId={session['uid']}" if "uid" in session else ""
+    _, plans_resp = api_request("GET", f"/api/floor-plans{uid_q}")
+    saved_plans = plans_resp.get("data", []) if isinstance(plans_resp, dict) else []
+    return render_template("floor_plan_studio.html", saved_plans=saved_plans, user_id=session.get("uid"))
+
+
+@app.route("/api/floor-plans", methods=["GET", "POST"])
+def api_floor_plans():
+    if request.method == "GET":
+        uid_q = f"?userId={session['uid']}" if "uid" in session else ""
+        status, resp = api_request("GET", f"/api/floor-plans{uid_q}")
+        return jsonify(resp), status
+    payload = request.get_json(silent=True) or {}
+    if "uid" in session and not payload.get("userId"):
+        payload["userId"] = session["uid"]
+    status, resp = api_request("POST", "/api/floor-plans", payload)
+    return jsonify(resp), status
+
+
+@app.route("/api/floor-plans/<int:pid>", methods=["GET", "PUT", "DELETE"])
+def api_floor_plan_item(pid):
+    if request.method == "GET":
+        status, resp = api_request("GET", f"/api/floor-plans/{pid}")
+        return jsonify(resp), status
+    if request.method == "PUT":
+        payload = request.get_json(silent=True) or {}
+        if "uid" in session and not payload.get("userId"):
+            payload["userId"] = session["uid"]
+        status, resp = api_request("PUT", f"/api/floor-plans/{pid}", payload)
+        return jsonify(resp), status
+    status, resp = api_request("DELETE", f"/api/floor-plans/{pid}")
+    return jsonify(resp), status
+
+
+@app.route("/api/floor-plans/match-blueprints", methods=["POST"])
+def api_floor_plan_match_blueprints():
+    status, resp = api_request("POST", "/api/floor-plans/match-blueprints", request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
+@app.route("/api/ai/estimate-budget", methods=["POST"])
+def api_ai_estimate_budget():
+    status, resp = api_request("POST", "/api/ai/estimate-budget", request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
 @app.route("/colour-studio")
 def colour_studio():
     _, cat_resp = api_request("GET", "/api/colours/categories")

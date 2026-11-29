@@ -10,6 +10,9 @@ homedesign/venv/
 homedesign/*.db
 *.pyc
 
+# Local scripts with credentials
+restart-servers.bat
+
 # Environment & IDE
 .env
 *.log

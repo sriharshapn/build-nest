@@ -215,4 +215,28 @@ class HomebuildApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recommendedDesigns").isArray());
     }
+
+    @Test
+    void floorPlanStudioEndpointsWorkEndToEnd() throws Exception {
+        String planPayload = "{\"planName\":\"My 30x40 Home\",\"plotLengthFt\":40,\"plotWidthFt\":30,\"floors\":1,"
+                + "\"planJson\":\"{\\\"version\\\":4,\\\"state\\\":{\\\"objects\\\":[]}}\","
+                + "\"roomMetadataJson\":\"[{\\\"label\\\":\\\"Living Room\\\",\\\"areaSqFt\\\":220}]\"}";
+
+        mockMvc.perform(post("/api/floor-plans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(planPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.planName").value("My 30x40 Home"))
+                .andExpect(jsonPath("$.data.estimatedBudgetInr").isNumber());
+
+        mockMvc.perform(get("/api/floor-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].planName").value("My 30x40 Home"));
+
+        mockMvc.perform(post("/api/floor-plans/match-blueprints")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"plotLengthFt\":40,\"plotWidthFt\":30,\"floors\":1,\"bedrooms\":2,\"bathrooms\":2,\"budget\":4000000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray());
+    }
 }
