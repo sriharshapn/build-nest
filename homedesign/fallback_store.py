@@ -1,10 +1,17 @@
-"""Serverless fallback store when Spring Boot backend is not reachable (e.g. standalone Vercel deployment)."""
+"""Serverless store using Neon Postgres (when DATABASE_URL is set on Vercel) or SQLite fallback."""
 import colorsys
 import json
 import os
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 
+try:
+    import psycopg2
+    import psycopg2.extras
+except ImportError:
+    psycopg2 = None
+
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
 DB_PATH = "/tmp/buildnest_cloud.db" if os.name != "nt" else os.path.join(os.path.dirname(__file__), "cloud_fallback.db")
 
 ROOMS = ["Living room", "Bedroom", "Kitchen", "Bathroom"]
@@ -95,18 +102,71 @@ SEED_COLOURS = [
 ]
 
 
+class _Db:
+    def __init__(self):
+        self.pg = bool(DATABASE_URL and psycopg2)
+        if self.pg:
+            self.conn = psycopg2.connect(DATABASE_URL)
+            self.cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            self.cur.execute("""
+            CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, name TEXT, email TEXT UNIQUE, pw TEXT);
+            CREATE TABLE IF NOT EXISTS actions(user_id INTEGER, combo_id INTEGER, kind TEXT, PRIMARY KEY(user_id, combo_id, kind));
+            CREATE TABLE IF NOT EXISTS palettes(
+                id SERIAL PRIMARY KEY, "paletteName" TEXT, "userId" INTEGER, "roomType" TEXT, "interiorStyle" TEXT,
+                budget DOUBLE PRECISION, "wallsHex" TEXT, "ceilingHex" TEXT, "flooringHex" TEXT,
+                "doorsHex" TEXT, "woodworkHex" TEXT, "furnitureHex" TEXT, "accentHex" TEXT
+            );
+            CREATE TABLE IF NOT EXISTS floor_plans(
+                id SERIAL PRIMARY KEY, "planName" TEXT, "userId" INTEGER, "plotLengthFt" DOUBLE PRECISION,
+                "plotWidthFt" DOUBLE PRECISION, "totalAreaSqFt" DOUBLE PRECISION, floors INTEGER,
+                "planJson" TEXT, "roomMetadataJson" TEXT, "estimatedBudgetInr" DOUBLE PRECISION
+            );
+            """)
+            self.conn.commit()
+        else:
+            self.conn = sqlite3.connect(DB_PATH)
+            self.conn.row_factory = sqlite3.Row
+            self.conn.executescript("""
+            CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, pw TEXT);
+            CREATE TABLE IF NOT EXISTS actions(user_id INTEGER, combo_id INTEGER, kind TEXT, PRIMARY KEY(user_id, combo_id, kind));
+            CREATE TABLE IF NOT EXISTS palettes(id INTEGER PRIMARY KEY, paletteName TEXT, userId INTEGER, roomType TEXT, interiorStyle TEXT,
+              budget REAL, wallsHex TEXT, ceilingHex TEXT, flooringHex TEXT, doorsHex TEXT, woodworkHex TEXT, furnitureHex TEXT, accentHex TEXT);
+            CREATE TABLE IF NOT EXISTS floor_plans(id INTEGER PRIMARY KEY, planName TEXT, userId INTEGER, plotLengthFt REAL, plotWidthFt REAL,
+              totalAreaSqFt REAL, floors INTEGER, planJson TEXT, roomMetadataJson TEXT, estimatedBudgetInr REAL);
+            """)
+
+    def _sql(self, q):
+        return q.replace("?", "%s") if self.pg else q
+
+    def execute(self, q, params=()):
+        if self.pg:
+            self.cur.execute(self._sql(q), params)
+            return self.cur
+        return self.conn.execute(q, params)
+
+    def insert_id(self, q, params=()):
+        if self.pg:
+            self.cur.execute(self._sql(q) + " RETURNING id", params)
+            return self.cur.fetchone()["id"]
+        cur = self.conn.execute(q, params)
+        return cur.lastrowid
+
+    def fetchall(self, q, params=()):
+        return [dict(r) for r in self.execute(q, params).fetchall()]
+
+    def fetchone(self, q, params=()):
+        r = self.execute(q, params).fetchone()
+        return dict(r) if r else None
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+
 def _con():
-    c = sqlite3.connect(DB_PATH)
-    c.row_factory = sqlite3.Row
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, pw TEXT);
-    CREATE TABLE IF NOT EXISTS actions(user_id INTEGER, combo_id INTEGER, kind TEXT, PRIMARY KEY(user_id, combo_id, kind));
-    CREATE TABLE IF NOT EXISTS palettes(id INTEGER PRIMARY KEY, paletteName TEXT, userId INTEGER, roomType TEXT, interiorStyle TEXT,
-      budget REAL, wallsHex TEXT, ceilingHex TEXT, flooringHex TEXT, doorsHex TEXT, woodworkHex TEXT, furnitureHex TEXT, accentHex TEXT);
-    CREATE TABLE IF NOT EXISTS floor_plans(id INTEGER PRIMARY KEY, planName TEXT, userId INTEGER, plotLengthFt REAL, plotWidthFt REAL,
-      totalAreaSqFt REAL, floors INTEGER, planJson TEXT, roomMetadataJson TEXT, estimatedBudgetInr REAL);
-    """)
-    return c
+    return _Db()
 
 
 def get_combinations(room="", style=""):
@@ -187,7 +247,7 @@ def handle(method, path, payload=None):
         kind = parts[4].split("?")[0]
         uid = int(path.split("userId=")[1]) if "userId=" in path else 1
         con = _con()
-        row = con.execute("SELECT 1 FROM actions WHERE user_id=? AND combo_id=? AND kind=?", (uid, cid, kind)).fetchone()
+        row = con.fetchone("SELECT 1 FROM actions WHERE user_id=? AND combo_id=? AND kind=?", (uid, cid, kind))
         if row:
             con.execute("DELETE FROM actions WHERE user_id=? AND combo_id=? AND kind=?", (uid, cid, kind))
             on = False
@@ -200,7 +260,7 @@ def handle(method, path, payload=None):
     if path.startswith("/api/users/") and path.endswith("/marks"):
         uid = int(path.split("/")[3])
         con = _con()
-        rows = con.execute("SELECT combo_id, kind FROM actions WHERE user_id=?", (uid,)).fetchall()
+        rows = con.fetchall("SELECT combo_id, kind FROM actions WHERE user_id=?", (uid,))
         con.close()
         return 200, {"save": [r["combo_id"] for r in rows if r["kind"] == "save"],
                      "like": [r["combo_id"] for r in rows if r["kind"] == "like"]}
@@ -208,7 +268,7 @@ def handle(method, path, payload=None):
     if path.startswith("/api/users/") and path.endswith("/my-space"):
         uid = int(path.split("/")[3])
         con = _con()
-        rows = con.execute("SELECT combo_id, kind FROM actions WHERE user_id=?", (uid,)).fetchall()
+        rows = con.fetchall("SELECT combo_id, kind FROM actions WHERE user_id=?", (uid,))
         con.close()
         all_c = {c["id"]: c for c in get_combinations()}
         return 200, {"saved": [all_c[r["combo_id"]] for r in rows if r["kind"] == "save" and r["combo_id"] in all_c],
@@ -217,11 +277,10 @@ def handle(method, path, payload=None):
     if path == "/api/auth/register" and method == "POST":
         con = _con()
         try:
-            cur = con.execute("INSERT INTO users(name,email,pw) VALUES(?,?,?)",
-                              (payload["name"], payload["email"].lower(), generate_password_hash(payload["password"])))
+            uid = con.insert_id("INSERT INTO users(name,email,pw) VALUES(?,?,?)",
+                                (payload["name"], payload["email"].lower(), generate_password_hash(payload["password"])))
             con.commit()
-            uid = cur.lastrowid
-        except sqlite3.IntegrityError:
+        except Exception:
             con.close()
             return 400, {"message": "That email already has an account. Log in instead."}
         con.close()
@@ -229,7 +288,7 @@ def handle(method, path, payload=None):
 
     if path == "/api/auth/login" and method == "POST":
         con = _con()
-        u = con.execute("SELECT * FROM users WHERE email=?", (payload["email"].lower(),)).fetchone()
+        u = con.fetchone("SELECT * FROM users WHERE email=?", (payload["email"].lower(),))
         con.close()
         if u and check_password_hash(u["pw"], payload["password"]):
             return 200, {"data": {"id": u["id"], "name": u["name"], "email": u["email"]}}
@@ -272,16 +331,16 @@ def handle(method, path, payload=None):
     if path.startswith("/api/palettes"):
         con = _con()
         if method == "GET":
-            rows = [dict(r) for r in con.execute("SELECT * FROM palettes ORDER BY id DESC").fetchall()]
+            rows = con.fetchall("SELECT * FROM palettes ORDER BY id DESC")
             con.close()
             return 200, {"data": rows}
         if method == "POST":
-            cur = con.execute(
-                "INSERT INTO palettes(paletteName,userId,roomType,interiorStyle,budget,wallsHex,ceilingHex,flooringHex,doorsHex,woodworkHex,furnitureHex,accentHex) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            pid = con.insert_id(
+                'INSERT INTO palettes("paletteName","userId","roomType","interiorStyle",budget,"wallsHex","ceilingHex","flooringHex","doorsHex","woodworkHex","furnitureHex","accentHex") VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                 (payload.get("paletteName"), payload.get("userId"), payload.get("roomType"), payload.get("interiorStyle"),
                  payload.get("budget"), payload.get("wallsHex"), payload.get("ceilingHex"), payload.get("flooringHex"),
                  payload.get("doorsHex"), payload.get("woodworkHex"), payload.get("furnitureHex"), payload.get("accentHex")))
-            con.commit(); pid = cur.lastrowid; con.close()
+            con.commit(); con.close()
             return 201, {"data": {"id": pid, **payload}}
         if method == "DELETE":
             pid = int(path.split("/")[3])
@@ -310,23 +369,23 @@ def handle(method, path, payload=None):
     if path.startswith("/api/floor-plans"):
         con = _con()
         if method == "GET" and path.count("/") == 2:
-            rows = [dict(r) for r in con.execute("SELECT * FROM floor_plans ORDER BY id DESC").fetchall()]
+            rows = con.fetchall("SELECT * FROM floor_plans ORDER BY id DESC")
             con.close()
             return 200, {"data": rows}
         if method == "GET" and path.count("/") == 3:
             pid = int(path.split("/")[3])
-            row = con.execute("SELECT * FROM floor_plans WHERE id=?", (pid,)).fetchone()
+            row = con.fetchone("SELECT * FROM floor_plans WHERE id=?", (pid,))
             con.close()
-            return (200, {"data": dict(row)}) if row else (404, {"message": "Not found"})
+            return (200, {"data": row}) if row else (404, {"message": "Not found"})
         if method == "POST":
             area = float(payload.get("totalAreaSqFt") or (float(payload.get("plotLengthFt", 40)) * float(payload.get("plotWidthFt", 30))))
             floors = int(payload.get("floors") or 1)
             est = int(area * floors * 0.75 * 2050)
-            cur = con.execute(
-                "INSERT INTO floor_plans(planName,userId,plotLengthFt,plotWidthFt,totalAreaSqFt,floors,planJson,roomMetadataJson,estimatedBudgetInr) VALUES(?,?,?,?,?,?,?,?,?)",
+            pid = con.insert_id(
+                'INSERT INTO floor_plans("planName","userId","plotLengthFt","plotWidthFt","totalAreaSqFt",floors,"planJson","roomMetadataJson","estimatedBudgetInr") VALUES(?,?,?,?,?,?,?,?,?)',
                 (payload.get("planName"), payload.get("userId"), payload.get("plotLengthFt"), payload.get("plotWidthFt"),
                  area, floors, payload.get("planJson"), payload.get("roomMetadataJson"), est))
-            con.commit(); pid = cur.lastrowid; con.close()
+            con.commit(); con.close()
             return 201, {"data": {"id": pid, "estimatedBudgetInr": est, **payload}}
         if method == "PUT":
             pid = int(path.split("/")[3])
@@ -334,7 +393,7 @@ def handle(method, path, payload=None):
             floors = int(payload.get("floors") or 1)
             est = int(area * floors * 0.75 * 2050)
             con.execute(
-                "UPDATE floor_plans SET planName=?,plotLengthFt=?,plotWidthFt=?,totalAreaSqFt=?,floors=?,planJson=?,roomMetadataJson=?,estimatedBudgetInr=? WHERE id=?",
+                'UPDATE floor_plans SET "planName"=?,"plotLengthFt"=?,"plotWidthFt"=?,"totalAreaSqFt"=?,floors=?,"planJson"=?,"roomMetadataJson"=?,"estimatedBudgetInr"=? WHERE id=?',
                 (payload.get("planName"), payload.get("plotLengthFt"), payload.get("plotWidthFt"),
                  area, floors, payload.get("planJson"), payload.get("roomMetadataJson"), est, pid))
             con.commit(); con.close()
