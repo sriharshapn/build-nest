@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<section class="hero"><div><h1>Choose the room before you paint it.</h1>
+<p class="lead">Browse complete, coordinated interiors, see exactly which wall, ceiling, floor and woodwork go together, and save the ones you like.</p>
+<p><a class="btn" href="{{ url_for('combinations') }}">Browse ready-made designs</a> <a class="btn ghost" href="{{ url_for('register') }}">Create a free account</a></p></div>
+<div class="hero-art">{% for c in featured[:3] %}<div class="stack s{{ loop.index }}">{{ room(c) }}</div>{% endfor %}</div></section>
+<section class="band"><h2>Start with your room</h2>
+<div class="room-links">{% for r in rooms %}<a href="{{ url_for('combinations', room=r) }}">{{ r }}</a>{% endfor %}</div></section>
+<section class="wrap"><div class="row-h"><h2>Popular designs</h2><a href="{{ url_for('combinations') }}">See all 20 designs</a></div>
+<div class="grid">{% for c in featured %}{% include "_card.html" %}{% endfor %}</div></section>
+<section class="wrap four"><h2>Four tools, one journey</h2><ol>
+<li><b>Ready-made combinations</b><span>Complete room designs, ready now.</span></li>
+<li class="soon"><b>Individual elements</b><span>Pick paint, tiles or woodwork one by one. Coming next.</span></li>
+<li class="soon"><b>AI room visualiser</b><span>See choices in your own room photo. Coming next.</span></li>
+<li class="soon"><b>Decor suggestions</b><span>Finishing touches that match. Coming next.</span></li></ol></section>
+{% endblock %}

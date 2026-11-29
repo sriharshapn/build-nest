@@ -1,0 +1,131 @@
+{
+  "info": {
+    "name": "HomeBuild Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Land Management",
+      "item": [
+        {
+          "name": "Get All Available Lands",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/lands?page=0&size=10" }
+        },
+        {
+          "name": "Search Lands in Bengaluru",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/lands/search?city=Bengaluru" }
+        },
+        {
+          "name": "Filter Lands by Price & Area",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/lands/filter?city=Bengaluru&minPrice=5000000&maxPrice=15000000" }
+        },
+        {
+          "name": "Create Land Listing",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/lands",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"East Facing Plot in Indiranagar\",\n  \"location\": \"Indiranagar\",\n  \"city\": \"Bengaluru\",\n  \"state\": \"Karnataka\",\n  \"address\": \"100 Feet Road, Indiranagar, Bengaluru\",\n  \"plotAreaSqFt\": 1500,\n  \"price\": 18000000,\n  \"landType\": \"RESIDENTIAL\",\n  \"sellerName\": \"Karthik Rao\",\n  \"sellerPhone\": \"+91-9845098765\",\n  \"sellerEmail\": \"karthik@example.in\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Home Blueprints",
+      "item": [
+        {
+          "name": "Get All Blueprints",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/blueprints" }
+        },
+        {
+          "name": "Recommend Blueprints",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/blueprints/recommend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plotLengthFt\": 30,\n  \"plotWidthFt\": 40,\n  \"floors\": 2,\n  \"bedrooms\": 3,\n  \"bathrooms\": 3,\n  \"kitchenType\": \"OPEN\",\n  \"budget\": 4500000,\n  \"preferredArchitecturalStyle\": \"MODERN\",\n  \"preferredOrientation\": \"EAST\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Interior Designs",
+      "item": [
+        {
+          "name": "Get All Interior Designs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/interiors" }
+        },
+        {
+          "name": "Recommend Interior Design",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/interiors/recommend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomType\": \"LIVING_ROOM\",\n  \"flooringType\": \"TILES\",\n  \"flooringColour\": \"WHITE\",\n  \"interiorStyle\": \"MODERN\",\n  \"budget\": 200000\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Products & Suppliers",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products" }
+        },
+        {
+          "name": "Check Product Availability in Bengaluru",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/availability?city=Bengaluru" }
+        },
+        {
+          "name": "Get Products by Category",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/category/TILES" }
+        },
+        {
+          "name": "Get All Suppliers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/suppliers" }
+        }
+      ]
+    },
+    {
+      "name": "5. Professionals Marketplace",
+      "item": [
+        {
+          "name": "Get All Professionals",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/professionals" }
+        },
+        {
+          "name": "Search Architects in Bengaluru",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/professionals/search?city=Bengaluru&category=ARCHITECT" }
+        },
+        {
+          "name": "Recommend Professionals",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/professionals/recommend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"ARCHITECT\",\n  \"city\": \"Bengaluru\",\n  \"minExperienceYears\": 5,\n  \"availableOnly\": true\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

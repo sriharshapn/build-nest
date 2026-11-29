@@ -1,0 +1,175 @@
+"""Home Construction & Interior Design Platform - Roomwright Frontend.
+Connected to the Spring Boot + MySQL REST backend."""
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+from functools import wraps
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash, abort
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
+BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8080").rstrip("/")
+
+ROOMS = ["Living room", "Bedroom", "Kitchen", "Bathroom"]
+STYLES = ["Modern", "Minimal", "Luxury", "Boho", "Classic"]
+
+
+def api_request(method, path, payload=None):
+    """Helper to call the Spring Boot REST API."""
+    url = f"{BACKEND_URL}{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8")
+        try:
+            parsed = json.loads(body)
+        except Exception:
+            parsed = {"message": body or "Request failed"}
+        return e.code, parsed
+    except urllib.error.URLError:
+        return 503, {"message": "Backend service is unavailable. Ensure Spring Boot is running on " + BACKEND_URL}
+
+
+def login_required(f):
+    @wraps(f)
+    def w(*a, **k):
+        if "uid" not in session:
+            if request.path.startswith("/api/"):
+                return jsonify(error="login"), 401
+            return redirect(url_for("login", next=request.path))
+        return f(*a, **k)
+    return w
+
+
+def user_marks():
+    if "uid" not in session:
+        return {"save": set(), "like": set()}
+    status, data = api_request("GET", f"/api/users/{session['uid']}/marks")
+    if status == 200 and isinstance(data, dict):
+        return {
+            "save": set(data.get("save", [])),
+            "like": set(data.get("like", []))
+        }
+    return {"save": set(), "like": set()}
+
+
+@app.context_processor
+def inject():
+    return dict(user_name=session.get("uname"), rooms=ROOMS, styles=STYLES, marks=user_marks())
+
+
+@app.route("/")
+def home():
+    status, items = api_request("GET", "/api/combinations")
+    if status != 200 or not isinstance(items, list):
+        items = []
+    featured = [
+        c for c in items
+        if c.get("style") in ("Modern", "Luxury", "Boho") and c.get("room") in ("Bedroom", "Living room")
+    ][:4]
+    return render_template("home.html", featured=featured)
+
+
+@app.route("/combinations")
+def combinations():
+    room = request.args.get("room", "")
+    style = request.args.get("style", "")
+    params = {}
+    if room in ROOMS:
+        params["room"] = room
+    if style in STYLES:
+        params["style"] = style
+    query = ("?" + urllib.parse.urlencode(params)) if params else ""
+    status, items = api_request("GET", f"/api/combinations{query}")
+    if status != 200 or not isinstance(items, list):
+        items = []
+    return render_template("combinations.html", items=items, room=room, style=style)
+
+
+@app.route("/combinations/<int:cid>")
+def combo(cid):
+    status, data = api_request("GET", f"/api/combinations/{cid}")
+    if status == 404 or not isinstance(data, dict) or "combination" not in data:
+        abort(404)
+    return render_template("detail.html", c=data["combination"], more=data.get("more", []))
+
+
+@app.route("/api/combinations")
+def api_list():
+    status, items = api_request("GET", "/api/combinations")
+    return jsonify(items if status == 200 else []), (200 if status == 200 else status)
+
+
+@app.route("/api/combinations/<int:cid>/<kind>", methods=["POST"])
+@login_required
+def api_toggle(cid, kind):
+    if kind not in ("save", "like"):
+        abort(404)
+    status, data = api_request("POST", f"/api/combinations/{cid}/{kind}?userId={session['uid']}")
+    if status != 200:
+        return jsonify(error=data.get("message", "Could not update")), status
+    return jsonify(on=data.get("on", False))
+
+
+@app.route("/my-space")
+@login_required
+def my_space():
+    status, data = api_request("GET", f"/api/users/{session['uid']}/my-space")
+    saved = data.get("saved", []) if status == 200 and isinstance(data, dict) else []
+    liked = data.get("liked", []) if status == 200 and isinstance(data, dict) else []
+    return render_template("myspace.html", saved=saved, liked=liked)
+
+
+@app.route("/visualiser")
+def visualiser():
+    return render_template("soon.html", title="AI Room Visualiser", text="Feature 3 is the next build. Your saved designs will carry over.")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        n = request.form["name"].strip()
+        e = request.form["email"].strip().lower()
+        p = request.form["password"]
+        if not (n and e and len(p) >= 6):
+            flash("Enter your name, email and a password of at least 6 characters.")
+            return render_template("auth.html", mode="register")
+        status, resp = api_request("POST", "/api/auth/register", {"name": n, "email": e, "password": p})
+        if status in (200, 201) and isinstance(resp, dict) and resp.get("data"):
+            user = resp["data"]
+            session.update(uid=user["id"], uname=user["name"])
+            return redirect(url_for("combinations"))
+        flash(resp.get("message", "Could not create account."))
+        return render_template("auth.html", mode="register")
+    return render_template("auth.html", mode="register")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        e = request.form["email"].strip().lower()
+        p = request.form["password"]
+        status, resp = api_request("POST", "/api/auth/login", {"email": e, "password": p})
+        if status == 200 and isinstance(resp, dict) and resp.get("data"):
+            user = resp["data"]
+            session.update(uid=user["id"], uname=user["name"])
+            nxt = request.args.get("next", "")
+            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("combinations"))
+        flash(resp.get("message", "Email or password is incorrect."))
+    return render_template("auth.html", mode="login")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

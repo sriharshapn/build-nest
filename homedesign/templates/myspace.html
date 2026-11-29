@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block body %}<section class="wrap"><h1>My Space</h1>
+<h2>Saved designs</h2>{% if saved %}<div class="grid">{% for c in saved %}{% include "_card.html" %}{% endfor %}</div>{% else %}<p class="empty">Nothing saved yet. <a href="{{ url_for('combinations') }}">Browse designs</a> and press Save.</p>{% endif %}
+<h2>Liked designs</h2>{% if liked %}<div class="grid">{% for c in liked %}{% include "_card.html" %}{% endfor %}</div>{% else %}<p class="empty">No likes yet.</p>{% endif %}</section>{% endblock %}

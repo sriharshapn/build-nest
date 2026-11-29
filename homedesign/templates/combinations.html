@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Ready-made designs · Roomwright{% endblock %}{% block body %}
+<section class="wrap"><h1>Ready-made designs</h1><p class="lead">Pick a room and a style. Each design shows every element that goes with it.</p>
+<div class="filters" id="filters"><div role="group" aria-label="Room"><button data-f="room" data-v="" class="{{ 'on' if not room }}">All rooms</button>
+{% for r in rooms %}<button data-f="room" data-v="{{ r }}" class="{{ 'on' if room==r }}">{{ r }}</button>{% endfor %}</div>
+<div role="group" aria-label="Style"><button data-f="style" data-v="" class="{{ 'on' if not style }}">All styles</button>
+{% for s in styles %}<button data-f="style" data-v="{{ s }}" class="{{ 'on' if style==s }}">{{ s }}</button>{% endfor %}</div></div>
+<p id="count" class="meta" aria-live="polite"></p>
+<div class="grid" id="grid">{% for c in items %}{% include "_card.html" %}{% endfor %}</div>
+<p id="empty" class="empty" hidden>No designs match. Choose "All rooms" or "All styles" to widen the search.</p></section>
+{% endblock %}

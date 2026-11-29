@@ -1,0 +1,20 @@
+# Java / Maven
+backend/target/
+*.jar
+*.war
+*.class
+
+# Python / Flask
+homedesign/__pycache__/
+homedesign/venv/
+homedesign/*.db
+*.pyc
+
+# Environment & IDE
+.env
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

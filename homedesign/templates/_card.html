@@ -1,0 +1,8 @@
+<article class="card" data-room="{{ c.room }}" data-style="{{ c.style }}">
+ <a href="{{ url_for('combo', cid=c.id) }}">{{ room(c) }}</a>
+ <div class="card-b"><h3><a href="{{ url_for('combo', cid=c.id) }}">{{ c.name }}</a></h3>
+ <p class="meta">{{ c.room }}, {{ c.style }}</p>
+ <div class="swatches" aria-hidden="true">{% for k in (c.c_wall, c.c_floor, c.c_wood, c.c_accent) %}<i style="background:{{k}}"></i>{% endfor %}</div>
+ <div class="acts"><button class="tog {{ 'on' if c.id in marks.like }}" data-id="{{ c.id }}" data-kind="like" aria-pressed="{{ 'true' if c.id in marks.like else 'false' }}">Like</button>
+ <button class="tog {{ 'on' if c.id in marks.save }}" data-id="{{ c.id }}" data-kind="save" aria-pressed="{{ 'true' if c.id in marks.save else 'false' }}">Save</button></div></div>
+</article>
