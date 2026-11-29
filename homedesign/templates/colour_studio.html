@@ -134,6 +134,16 @@
         <input id="colourSearch" type="search" placeholder="Search by colour name or HEX (e.g. Sage, #2F6F6A)" style="flex:1;min-width:220px" aria-label="Search colours">
       </div>
 
+      <!-- Custom Colourful HEX Picker -->
+      <div class="hex-picker-bar">
+        <label class="hex-picker-label" for="customColorPicker">
+          <span class="rainbow-ring"><input id="customColorPicker" type="color" value="#2F6F6A" aria-label="Pick any custom colour"></span>
+          <span>Pick any colour</span>
+        </label>
+        <input id="customHexInput" type="text" value="#2F6F6A" maxlength="7" placeholder="#RRGGBB" aria-label="Custom HEX code" class="hex-input">
+        <button class="btn sm" id="btnApplyCustomHex" type="button">Apply HEX</button>
+      </div>
+
       <div class="filters" id="colourCategories">
         <div>
           <button data-cat="" class="on" type="button">All categories</button>

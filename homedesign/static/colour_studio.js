@@ -129,9 +129,43 @@
   document.getElementById("swatchGrid").addEventListener("click", function (e) {
     var card = e.target.closest(".swatch-card");
     if (!card) return;
-    state[activePart] = card.dataset.hex;
+    applyColourToActivePart(card.dataset.hex, true);
+  });
+
+  function applyColourToActivePart(hex, refreshHarmonies) {
+    var clean = String(hex || "").trim().toUpperCase();
+    if (!clean.startsWith("#")) clean = "#" + clean;
+    if (!/^#[0-9A-F]{6}$/.test(clean)) return;
+    state[activePart] = clean;
+    document.getElementById("customColorPicker").value = clean;
+    document.getElementById("customHexInput").value = clean;
     updatePreview();
-    loadHarmonies(card.dataset.hex);
+    if (refreshHarmonies) {
+      loadHarmonies(clean);
+    }
+  }
+
+  var colorPicker = document.getElementById("customColorPicker");
+  var hexInput = document.getElementById("customHexInput");
+
+  colorPicker.addEventListener("input", function () {
+    applyColourToActivePart(this.value, false);
+  });
+
+  colorPicker.addEventListener("change", function () {
+    applyColourToActivePart(this.value, true);
+  });
+
+  hexInput.addEventListener("input", function () {
+    var val = this.value.trim();
+    if (!val.startsWith("#")) val = "#" + val;
+    if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+      applyColourToActivePart(val, false);
+    }
+  });
+
+  document.getElementById("btnApplyCustomHex").addEventListener("click", function () {
+    applyColourToActivePart(hexInput.value, true);
   });
 
   document.getElementById("btnResetPalette").addEventListener("click", function () {
