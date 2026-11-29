@@ -7,17 +7,22 @@ import urllib.parse
 import urllib.request
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash, abort
+import fallback_store
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
-BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8080").rstrip("/")
+BACKEND_URL = os.environ.get("BACKEND_URL", "").rstrip("/")
+if not BACKEND_URL and not os.environ.get("VERCEL"):
+    BACKEND_URL = "http://localhost:8080"
 
 ROOMS = ["Living room", "Bedroom", "Kitchen", "Bathroom"]
 STYLES = ["Modern", "Minimal", "Luxury", "Boho", "Classic"]
 
 
 def api_request(method, path, payload=None):
-    """Helper to call the Spring Boot REST API."""
+    """Calls Spring Boot REST API when configured/reachable, or falls back to standalone store on Vercel."""
+    if not BACKEND_URL:
+        return fallback_store.handle(method, path, payload)
     url = f"{BACKEND_URL}{path}"
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if payload is not None else {}
@@ -33,7 +38,7 @@ def api_request(method, path, payload=None):
             parsed = {"message": body or "Request failed"}
         return e.code, parsed
     except (urllib.error.URLError, TimeoutError):
-        return 503, {"message": "Backend service is unavailable. Ensure Spring Boot is running on " + BACKEND_URL}
+        return fallback_store.handle(method, path, payload)
 
 
 def login_required(f):
