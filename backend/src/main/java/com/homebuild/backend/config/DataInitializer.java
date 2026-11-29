@@ -20,19 +20,22 @@ public class DataInitializer implements CommandLineRunner {
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
     private final ProfessionalRepository professionalRepository;
+    private final InteriorColourRepository interiorColourRepository;
 
     public DataInitializer(LandRepository landRepository,
                            BlueprintRepository blueprintRepository,
                            InteriorDesignRepository interiorDesignRepository,
                            SupplierRepository supplierRepository,
                            ProductRepository productRepository,
-                           ProfessionalRepository professionalRepository) {
+                           ProfessionalRepository professionalRepository,
+                           InteriorColourRepository interiorColourRepository) {
         this.landRepository = landRepository;
         this.blueprintRepository = blueprintRepository;
         this.interiorDesignRepository = interiorDesignRepository;
         this.supplierRepository = supplierRepository;
         this.productRepository = productRepository;
         this.professionalRepository = professionalRepository;
+        this.interiorColourRepository = interiorColourRepository;
     }
 
     @Override
@@ -46,6 +49,9 @@ public class DataInitializer implements CommandLineRunner {
         }
         if (interiorDesignRepository.count() == 0) {
             seedInteriorDesigns();
+        }
+        if (interiorColourRepository.count() == 0) {
+            seedInteriorColours();
         }
         if (supplierRepository.count() == 0 && productRepository.count() == 0) {
             List<Supplier> suppliers = seedSuppliers();
@@ -671,5 +677,80 @@ public class DataInitializer implements CommandLineRunner {
         p.setProfileImageUrl("https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d");
         p.addProject(new ProfessionalProject(projTitle, projCity, projYear, projVal, "Completed on schedule with high quality."));
         return p;
+    }
+
+    private void seedInteriorColours() {
+        List<InteriorColour> colours = List.of(
+                // 1. Whites & Neutrals
+                new InteriorColour("Pure Alabaster", "#FAFAFA", "rgb(250, 250, 250)", "Whites & Neutrals", "Crisp White", "Clean, bright white ideal for ceilings and minimalist walls.", "Living room, Bedroom, Kitchen, Bathroom", "Minimal, Modern"),
+                new InteriorColour("Chalk White", "#ECEBE7", "rgb(236, 235, 231)", "Whites & Neutrals", "Soft White", "Soft matte off-white with zero glare.", "Living room, Bedroom", "Minimal, Modern"),
+                new InteriorColour("Warm Ivory", "#F4F2EE", "rgb(244, 242, 238)", "Whites & Neutrals", "Warm White", "Inviting ivory shade for Indian daylight.", "Living room, Kitchen, Dining", "Modern, Classic"),
+                new InteriorColour("Cotton Whisper", "#F6F4EF", "rgb(246, 244, 239)", "Whites & Neutrals", "Warm Neutral", "Subtle warm white for ceilings and trim.", "Bedroom, Living room", "Classic, Boho"),
+                new InteriorColour("Soft Greige", "#D9D4CC", "rgb(217, 212, 204)", "Whites & Neutrals", "Greige", "Balanced grey-beige neutral that pairs with teak and walnut.", "Living room, Bedroom", "Modern, Contemporary"),
+
+                // 2. Beige & Cream
+                new InteriorColour("Sandalwood Cream", "#EBE6DA", "rgb(235, 230, 218)", "Beige & Cream", "Cream", "Warm heritage cream inspired by natural sandalwood.", "Living room, Bedroom", "Classic, Luxury"),
+                new InteriorColour("Warm Sand", "#D8D3C8", "rgb(216, 211, 200)", "Beige & Cream", "Beige", "Soft sandy neutral for vitrified tiles and walls.", "Living room, Bathroom", "Minimal, Modern"),
+                new InteriorColour("Sandy Plaster", "#E3CDB4", "rgb(227, 205, 180)", "Beige & Cream", "Warm Beige", "Earthy plaster tone suited for boho and coastal homes.", "Living room, Bedroom", "Boho, Traditional"),
+                new InteriorColour("Almond Milk", "#F3ECE1", "rgb(243, 236, 225)", "Beige & Cream", "Cream", "Light creamy tint for airy bedrooms.", "Bedroom, Kitchen", "Boho, Minimal"),
+                new InteriorColour("Natural Linen", "#C9B79C", "rgb(201, 183, 156)", "Beige & Cream", "Oatmeal", "Rich linen beige for upholstery and matte cabinetry.", "Living room, Bedroom", "Minimal, Boho"),
+
+                // 3. Grey
+                new InteriorColour("Pebble Grey", "#C5C6C7", "rgb(197, 198, 199)", "Grey", "Light Grey", "Versatile cool-neutral grey for modern apartments.", "Living room, Kitchen", "Modern, Minimal"),
+                new InteriorColour("Stone Taupe", "#A89F91", "rgb(168, 159, 145)", "Grey", "Warm Grey", "Sophisticated stone grey for marble-look floors.", "Living room, Bathroom", "Luxury, Modern"),
+                new InteriorColour("Slate Mist", "#8F8576", "rgb(143, 133, 118)", "Grey", "Charcoal Taupe", "Grounded mid-tone grey for flooring and feature walls.", "Living room, Kitchen", "Classic, Contemporary"),
+                new InteriorColour("Graphite Ash", "#54585A", "rgb(84, 88, 90)", "Grey", "Dark Grey", "Bold architectural grey for kitchen cabinets and doors.", "Kitchen, Living room", "Modern, Luxury"),
+                new InteriorColour("Charcoal Ink", "#1F1F1F", "rgb(31, 31, 31)", "Grey", "Charcoal", "Crisp near-black accent for minimalist hardware and frames.", "Living room, Bathroom", "Minimal, Modern"),
+
+                // 4. Browns & Wooden Tones
+                new InteriorColour("Light Oak", "#B9A58C", "rgb(185, 165, 140)", "Browns & Wooden Tones", "Light Wood", "Natural light oak tone for laminate flooring and furniture.", "Living room, Bedroom", "Modern, Minimal"),
+                new InteriorColour("Golden Teak", "#C6A27A", "rgb(198, 162, 122)", "Browns & Wooden Tones", "Teak", "Warm honey-teak shade for Indian woodwork and doors.", "Living room, Bedroom", "Boho, Traditional"),
+                new InteriorColour("Warm Walnut", "#8A6A4A", "rgb(138, 106, 74)", "Browns & Wooden Tones", "Walnut", "Rich walnut veneer tone for TV units and wardrobes.", "Living room, Bedroom, Kitchen", "Modern, Contemporary"),
+                new InteriorColour("Natural Cane", "#9A6B43", "rgb(154, 107, 67)", "Browns & Wooden Tones", "Rattan Brown", "Earthy caramel wood tone for cane and teak furniture.", "Living room, Dining", "Boho, Traditional"),
+                new InteriorColour("Deep Mahogany", "#5C4332", "rgb(92, 67, 50)", "Browns & Wooden Tones", "Mahogany", "Classic dark stained wood for raised-panel doors.", "Living room, Bedroom", "Classic, Luxury"),
+
+                // 5. Blues
+                new InteriorColour("Nordic Sky", "#BFD7EA", "rgb(191, 215, 234)", "Blues", "Soft Blue", "Breezy sky blue for kids rooms and sunlit bedrooms.", "Bedroom, Bathroom", "Minimal, Contemporary"),
+                new InteriorColour("Coastal Teal", "#2F6F6A", "rgb(47, 111, 106)", "Blues", "Teal", "Balanced blue-green accent for sofas and feature walls.", "Living room, Bedroom", "Modern, Contemporary"),
+                new InteriorColour("Aegean Slate", "#4A6FA5", "rgb(74, 111, 165)", "Blues", "Mid Blue", "Calm denim blue for study spaces and accent chairs.", "Bedroom, Living room", "Modern, Classic"),
+                new InteriorColour("Midnight Indigo", "#1D3557", "rgb(29, 53, 87)", "Blues", "Navy Blue", "Deep indigo for dramatic accent walls and kitchen islands.", "Living room, Kitchen", "Luxury, Modern"),
+                new InteriorColour("Prussian Blue", "#1B2A4A", "rgb(27, 42, 74)", "Blues", "Royal Navy", "Rich heritage blue that pairs beautifully with brass.", "Living room, Bedroom", "Luxury, Classic"),
+
+                // 6. Greens
+                new InteriorColour("Pale Sage", "#CFD8D6", "rgb(207, 216, 214)", "Greens", "Sage", "Calming grey-green for wainscoted living rooms.", "Living room, Bedroom", "Classic, Minimal"),
+                new InteriorColour("Eucalyptus Leaf", "#A3B18A", "rgb(163, 177, 138)", "Greens", "Muted Green", "Organic botanical green for restful bedrooms.", "Bedroom, Kitchen", "Boho, Modern"),
+                new InteriorColour("Olive Grove", "#6B705C", "rgb(107, 112, 92)", "Greens", "Olive", "Earthy olive shade for modular kitchen shutters.", "Kitchen, Dining", "Contemporary, Boho"),
+                new InteriorColour("Deep Forest", "#2C3A3A", "rgb(44, 58, 58)", "Greens", "Forest Green", "Moody green-grey for luxury fluted wall panels.", "Living room, Bedroom", "Luxury, Modern"),
+                new InteriorColour("Emerald Velvet", "#1B4332", "rgb(27, 67, 50)", "Greens", "Jewel Green", "Opulent emerald for accent sofas and headboards.", "Living room, Bedroom", "Luxury"),
+
+                // 7. Reds & Terracotta
+                new InteriorColour("Sunbaked Terracotta", "#B4533C", "rgb(180, 83, 60)", "Reds & Terracotta", "Terracotta", "Warm clay red for boho accent walls and tiles.", "Living room, Balcony", "Boho, Traditional"),
+                new InteriorColour("Burnt Sienna", "#A44A3F", "rgb(164, 74, 63)", "Reds & Terracotta", "Rust", "Earthy rust tone that complements cane and teak.", "Living room, Dining", "Boho, Classic"),
+                new InteriorColour("Wine Heritage", "#8A2F3A", "rgb(138, 47, 58)", "Reds & Terracotta", "Wine Red", "Regal maroon accent for classic upholstery and drapes.", "Living room, Bedroom", "Classic, Luxury"),
+                new InteriorColour("Coral Clay", "#D97A6C", "rgb(217, 122, 108)", "Reds & Terracotta", "Coral", "Warm terracotta-pink for lively dining spaces.", "Dining, Bedroom", "Contemporary, Boho"),
+                new InteriorColour("Crimson Velvet", "#6E1E2A", "rgb(110, 30, 42)", "Reds & Terracotta", "Burgundy", "Deep jewel burgundy for luxury statement pieces.", "Living room", "Luxury, Classic"),
+
+                // 8. Yellows
+                new InteriorColour("Buttercream", "#F6E7CB", "rgb(246, 231, 203)", "Yellows", "Soft Yellow", "Gentle sunlit cream-yellow for bright kitchens.", "Kitchen, Living room", "Classic, Boho"),
+                new InteriorColour("Marigold Glow", "#E9B44C", "rgb(233, 180, 76)", "Yellows", "Mustard Yellow", "Festive Indian marigold accent for cushions and decor.", "Living room, Dining", "Boho, Traditional"),
+                new InteriorColour("Mustard Ochre", "#C8963E", "rgb(200, 150, 62)", "Yellows", "Ochre", "Warm earthy ochre for accent chairs and art.", "Living room, Bedroom", "Boho, Contemporary"),
+                new InteriorColour("Antique Brass", "#C19A4B", "rgb(193, 154, 75)", "Yellows", "Gold Brass", "Metallic warm gold for luxury inlays and lighting.", "Living room, Bathroom", "Luxury"),
+                new InteriorColour("Saffron Honey", "#D99B26", "rgb(217, 155, 38)", "Yellows", "Amber", "Vibrant warm amber for traditional accents.", "Living room", "Traditional, Boho"),
+
+                // 9. Pastels
+                new InteriorColour("Blush Rose", "#EED6D3", "rgb(238, 214, 211)", "Pastels", "Pastel Pink", "Delicate dusty rose for serene bedrooms.", "Bedroom", "Modern, Boho"),
+                new InteriorColour("Mint Whisper", "#D8EFE6", "rgb(216, 239, 230)", "Pastels", "Pastel Mint", "Fresh mint pastel for kids rooms and bathrooms.", "Bedroom, Bathroom", "Contemporary, Minimal"),
+                new InteriorColour("Lavender Mist", "#E2DCEB", "rgb(226, 220, 235)", "Pastels", "Pastel Lilac", "Soft calming lavender for cozy reading nooks.", "Bedroom", "Minimal, Contemporary"),
+                new InteriorColour("Peach Sorbet", "#F7D9C4", "rgb(247, 217, 196)", "Pastels", "Pastel Peach", "Warm sunlit peach for cheerful walls.", "Bedroom, Dining", "Boho, Contemporary"),
+                new InteriorColour("Powder Periwinkle", "#D6E2F0", "rgb(214, 226, 240)", "Pastels", "Pastel Blue", "Airy pastel blue for compact rooms.", "Bedroom, Bathroom", "Minimal, Modern"),
+
+                // 10. Dark & Luxury Shades
+                new InteriorColour("Espresso Walnut", "#4A3426", "rgb(74, 52, 38)", "Dark & Luxury Shades", "Dark Brown", "Deep espresso wood finish for luxury cabinetry.", "Living room, Kitchen", "Luxury, Classic"),
+                new InteriorColour("Obsidian Matte", "#16181D", "rgb(22, 24, 29)", "Dark & Luxury Shades", "Matte Black", "Ultra-modern matte black for fixtures and frames.", "Bathroom, Kitchen", "Luxury, Modern"),
+                new InteriorColour("Royal Plum", "#3D2645", "rgb(61, 38, 69)", "Dark & Luxury Shades", "Deep Plum", "Rich aubergine for statement velvet seating.", "Living room, Bedroom", "Luxury"),
+                new InteriorColour("Deep Teal Velvet", "#123C42", "rgb(18, 60, 66)", "Dark & Luxury Shades", "Dark Teal", "Hotel-suite dark teal for dramatic accent walls.", "Living room, Bedroom", "Luxury, Modern"),
+                new InteriorColour("Bronze Umber", "#3B2F2F", "rgb(59, 47, 47)", "Dark & Luxury Shades", "Bronze", "Dark metallic umber for luxury doors and trim.", "Living room, Entryway", "Luxury, Classic")
+        );
+        interiorColourRepository.saveAll(colours);
     }
 }

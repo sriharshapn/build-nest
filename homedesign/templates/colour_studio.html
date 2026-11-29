@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Colour Studio · Roomwright{% endblock %}
+{% block body %}
+<section class="wrap">
+  <h1>Colour Studio</h1>
+  <p class="lead">Explore curated interior shades, assign colours to every part of your room, discover harmonious palettes, and get matching furniture &amp; material suggestions.</p>
+
+  <!-- Budget & Style Recommendation Bar -->
+  <div class="studio-panel">
+    <h3>Budget &amp; Style Palette Recommender</h3>
+    <div class="studio-controls">
+      <select id="recRoom" aria-label="Room type">
+        <option value="Living room">Living room</option>
+        <option value="Bedroom">Bedroom</option>
+        <option value="Kitchen">Kitchen</option>
+        <option value="Bathroom">Bathroom</option>
+      </select>
+      <select id="recStyle" aria-label="Interior style">
+        <option value="Modern">Modern</option>
+        <option value="Minimal">Minimal</option>
+        <option value="Luxury">Luxury</option>
+        <option value="Boho">Boho</option>
+        <option value="Classic">Classic</option>
+      </select>
+      <input id="recBudget" type="number" min="25000" step="10000" value="200000" placeholder="Budget (INR)" aria-label="Budget in INR">
+      <button class="btn sm" id="btnRecommendPalettes" type="button">Suggest Palettes</button>
+    </div>
+    <div id="recommendedPalettes" class="harmony-row" aria-live="polite"></div>
+  </div>
+
+  <div class="studio-grid">
+    <!-- Left Column: Live Room Preview + Assigned Parts + Save/Reset -->
+    <div class="studio-panel studio-sticky">
+      <h2>Live Room Preview</h2>
+      <svg id="studioSvg" class="room big" viewBox="0 0 400 260" role="img" aria-label="Interactive room colour preview" preserveAspectRatio="xMidYMid slice">
+        <!-- Walls -->
+        <rect id="svgWalls" width="400" height="260" fill="#D9D4CC"/>
+        <!-- Accent wall panel -->
+        <rect id="svgAccentWall" x="20" y="38" width="145" height="154" fill="#2F6F6A" opacity="0.28"/>
+        <!-- Ceiling -->
+        <rect id="svgCeiling" width="400" height="34" fill="#F4F2EE"/>
+        <rect id="svgAccentTrim" y="34" width="400" height="4" fill="#2F6F6A" opacity="0.6"/>
+        <!-- Flooring -->
+        <polygon id="svgFlooring" points="0,196 400,196 400,260 0,260" fill="#B9A58C"/>
+        <rect id="svgWoodTrim" y="192" width="400" height="5" fill="#8A6A4A" opacity="0.75"/>
+        <!-- Door (right) -->
+        <rect id="svgDoors" x="308" y="66" width="66" height="126" rx="2" fill="#8A6A4A" stroke="#5C4332" stroke-width="3"/>
+        <circle cx="320" cy="132" r="3" fill="#C19A4B"/>
+        <!-- Window (center-right) -->
+        <rect x="204" y="62" width="76" height="86" fill="#FFFFFF" opacity="0.82" stroke="#8A6A4A" stroke-width="4" id="svgWindowWood"/>
+        <line x1="242" y1="62" x2="242" y2="148" stroke="#8A6A4A" stroke-width="3" id="svgWindowMullion"/>
+        <!-- Woodwork console -->
+        <rect id="svgWoodwork" x="196" y="168" width="88" height="24" rx="3" fill="#8A6A4A"/>
+        <!-- Furniture (sofa) -->
+        <rect id="svgFurniture" x="42" y="144" width="140" height="48" rx="8" fill="#2F6F6A"/>
+        <rect id="svgFurnitureBack" x="42" y="122" width="140" height="28" rx="8" fill="#2F6F6A" opacity="0.92"/>
+        <!-- Accent pendant & cushion -->
+        <line x1="120" y1="38" x2="120" y2="70" stroke="#8A6A4A" stroke-width="2"/>
+        <circle id="svgAccentLamp" cx="120" cy="78" r="11" fill="#2F6F6A"/>
+        <rect id="svgAccentCushion" x="58" y="132" width="26" height="20" rx="4" fill="#C19A4B"/>
+      </svg>
+
+      <!-- 7 Room Part Assignment Tabs -->
+      <div class="part-tabs" id="partTabs" role="tablist" aria-label="Room parts">
+        <button class="part-tab on" data-part="walls" type="button"><i></i>Walls</button>
+        <button class="part-tab" data-part="ceiling" type="button"><i></i>Ceiling</button>
+        <button class="part-tab" data-part="flooring" type="button"><i></i>Flooring</button>
+        <button class="part-tab" data-part="doors" type="button"><i></i>Doors</button>
+        <button class="part-tab" data-part="woodwork" type="button"><i></i>Woodwork</button>
+        <button class="part-tab" data-part="furniture" type="button"><i></i>Furniture</button>
+        <button class="part-tab" data-part="accent" type="button"><i></i>Accent wall</button>
+      </div>
+
+      <p class="meta">Assigning to: <strong id="activePartLabel">Walls</strong> (<span id="activePartHex">#D9D4CC</span>)</p>
+
+      <div class="studio-controls">
+        <input id="paletteNameInput" type="text" placeholder="Name your palette (e.g. Cozy Living)" aria-label="Palette name">
+        <button class="btn sm" id="btnSavePalette" type="button">Save Palette</button>
+        <button class="btn sm ghost" id="btnResetPalette" type="button">Reset</button>
+      </div>
+      <div class="acts">
+        <button class="tog" id="btnDesignSuggestions" type="button">Get Furniture &amp; Decor Suggestions</button>
+      </div>
+
+      <!-- Complementary Design Suggestions -->
+      <div id="designSuggestionsBox" class="harmony-box" hidden>
+        <h3>Matching Interior Suggestions</h3>
+        <div id="designSuggestionsContent"></div>
+      </div>
+
+      <!-- Saved Palettes -->
+      <div class="harmony-box">
+        <h3>Saved Palettes</h3>
+        <div id="savedPalettesList" class="saved-list">
+          {% if saved_palettes %}
+            {% for p in saved_palettes %}
+            <div class="saved-item" data-id="{{ p.id }}">
+              <div>
+                <strong>{{ p.paletteName }}</strong>
+                <div class="swatches">
+                  <i style="background:{{ p.wallsHex }}"></i>
+                  <i style="background:{{ p.ceilingHex }}"></i>
+                  <i style="background:{{ p.flooringHex }}"></i>
+                  <i style="background:{{ p.doorsHex }}"></i>
+                  <i style="background:{{ p.woodworkHex }}"></i>
+                  <i style="background:{{ p.furnitureHex }}"></i>
+                  <i style="background:{{ p.accentHex }}"></i>
+                </div>
+              </div>
+              <div class="acts">
+                <button class="tog load-pal" type="button"
+                  data-walls="{{ p.wallsHex }}" data-ceiling="{{ p.ceilingHex }}" data-flooring="{{ p.flooringHex }}"
+                  data-doors="{{ p.doorsHex }}" data-woodwork="{{ p.woodworkHex }}" data-furniture="{{ p.furnitureHex }}"
+                  data-accent="{{ p.accentHex }}" data-name="{{ p.paletteName }}" data-id="{{ p.id }}">Load</button>
+                <button class="tog del-pal" type="button" data-id="{{ p.id }}">Delete</button>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="empty" id="noSavedMsg">No saved palettes yet. Customize colours and press Save Palette.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Colour Explorer + Harmonies -->
+    <div class="studio-panel">
+      <div class="row-h">
+        <h2>Colour Explorer</h2>
+        <span class="meta" id="colourCount">{{ colours|length }} colours</span>
+      </div>
+
+      <div class="studio-controls">
+        <input id="colourSearch" type="search" placeholder="Search by colour name or HEX (e.g. Sage, #2F6F6A)" style="flex:1;min-width:220px" aria-label="Search colours">
+      </div>
+
+      <div class="filters" id="colourCategories">
+        <div>
+          <button data-cat="" class="on" type="button">All categories</button>
+          {% for cat in categories %}
+          <button data-cat="{{ cat }}" type="button">{{ cat }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="swatch-grid" id="swatchGrid">
+        {% for c in colours %}
+        <button class="swatch-card" type="button"
+                data-name="{{ c.colourName }}"
+                data-hex="{{ c.hexCode }}"
+                data-rgb="{{ c.rgbValue }}"
+                data-cat="{{ c.category }}">
+          <div class="swatch-fill" style="background:{{ c.hexCode }}"></div>
+          <div class="swatch-info">
+            <b>{{ c.colourName }}</b>
+            <span>{{ c.hexCode }}</span>
+            <small>{{ c.category }}</small>
+          </div>
+        </button>
+        {% endfor %}
+      </div>
+
+      <!-- Harmony Explorer -->
+      <div class="harmony-box" id="harmonyBox">
+        <h3>Harmony Explorer for <span id="harmonyBaseHex">#D9D4CC</span></h3>
+        <p class="meta">Click any suggested shade below to apply it to the selected room part.</p>
+        <div id="harmonyResults"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='colour_studio.js') }}"></script>
+{% endblock %}

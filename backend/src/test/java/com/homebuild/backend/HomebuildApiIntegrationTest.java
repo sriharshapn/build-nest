@@ -182,4 +182,37 @@ class HomebuildApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].professional.category").value("ARCHITECT"));
     }
+
+    @Test
+    void colourStudioEndpointsWorkEndToEnd() throws Exception {
+        mockMvc.perform(get("/api/colours"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(50));
+
+        mockMvc.perform(get("/api/colours").param("category", "Pastels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(5));
+
+        mockMvc.perform(get("/api/colours/harmonies").param("hex", "#2F6F6A"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.complementary").isArray())
+                .andExpect(jsonPath("$.data.monochromatic").isArray())
+                .andExpect(jsonPath("$.data.analogous").isArray())
+                .andExpect(jsonPath("$.data.triadic").isArray());
+
+        String paletteJson = "{\"paletteName\":\"My Coastal Living\",\"roomType\":\"Living room\",\"interiorStyle\":\"Modern\",\"budget\":200000,"
+                + "\"wallsHex\":\"#D9D4CC\",\"ceilingHex\":\"#F4F2EE\",\"flooringHex\":\"#B9A58C\",\"doorsHex\":\"#8A6A4A\","
+                + "\"woodworkHex\":\"#8A6A4A\",\"furnitureHex\":\"#2F6F6A\",\"accentHex\":\"#2F6F6A\"}";
+        mockMvc.perform(post("/api/palettes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(paletteJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.paletteName").value("My Coastal Living"));
+
+        mockMvc.perform(post("/api/colours/design-suggestions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomType\":\"Living room\",\"style\":\"Modern\",\"budget\":200000,\"wallsHex\":\"#D9D4CC\",\"flooringHex\":\"#B9A58C\",\"woodworkHex\":\"#8A6A4A\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendedDesigns").isArray());
+    }
 }

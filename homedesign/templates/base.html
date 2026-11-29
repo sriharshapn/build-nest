@@ -21,7 +21,7 @@
 </svg>{% endmacro %}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><a class="brand" href="{{ url_for('home') }}"><span class="chips"><i style="background:#d9d4cc"></i><i style="background:#2f6f6a"></i><i style="background:#c19a4b"></i></span>Roomwright</a>
-<nav aria-label="Main"><a href="{{ url_for('combinations') }}">Combinations</a><a href="{{ url_for('visualiser') }}">AI Visualiser</a>
+<nav aria-label="Main"><a href="{{ url_for('combinations') }}">Combinations</a><a href="{{ url_for('colour_studio') }}">Colour Studio</a><a href="{{ url_for('visualiser') }}">AI Visualiser</a>
 {% if user_name %}<a href="{{ url_for('my_space') }}">My Space</a><a href="{{ url_for('logout') }}">Log out</a>
 {% else %}<a href="{{ url_for('login') }}">Log in</a><a class="btn sm" href="{{ url_for('register') }}">Sign up</a>{% endif %}</nav></header>
 {% with m = get_flashed_messages() %}{% if m %}<p class="flash" role="alert">{{ m[0] }}</p>{% endif %}{% endwith %}

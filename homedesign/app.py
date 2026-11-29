@@ -32,7 +32,7 @@ def api_request(method, path, payload=None):
         except Exception:
             parsed = {"message": body or "Request failed"}
         return e.code, parsed
-    except urllib.error.URLError:
+    except (urllib.error.URLError, TimeoutError):
         return 503, {"message": "Backend service is unavailable. Ensure Spring Boot is running on " + BACKEND_URL}
 
 
@@ -129,6 +129,70 @@ def my_space():
 @app.route("/visualiser")
 def visualiser():
     return render_template("soon.html", title="AI Room Visualiser", text="Feature 3 is the next build. Your saved designs will carry over.")
+
+
+@app.route("/colour-studio")
+def colour_studio():
+    _, cat_resp = api_request("GET", "/api/colours/categories")
+    _, col_resp = api_request("GET", "/api/colours")
+    uid_q = f"?userId={session['uid']}" if "uid" in session else ""
+    _, pal_resp = api_request("GET", f"/api/palettes{uid_q}")
+
+    categories = cat_resp.get("data", []) if isinstance(cat_resp, dict) else []
+    colours = col_resp.get("data", []) if isinstance(col_resp, dict) else []
+    saved_palettes = pal_resp.get("data", []) if isinstance(pal_resp, dict) else []
+
+    return render_template(
+        "colour_studio.html",
+        categories=categories,
+        colours=colours,
+        saved_palettes=saved_palettes,
+        user_id=session.get("uid")
+    )
+
+
+@app.route("/api/colours/harmonies")
+def api_colour_harmonies():
+    hex_code = request.args.get("hex", "#D9D4CC")
+    status, resp = api_request("GET", "/api/colours/harmonies?" + urllib.parse.urlencode({"hex": hex_code}))
+    return jsonify(resp), status
+
+
+@app.route("/api/colours/recommend-palette", methods=["POST"])
+def api_recommend_palette():
+    status, resp = api_request("POST", "/api/colours/recommend-palette", request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
+@app.route("/api/colours/design-suggestions", methods=["POST"])
+def api_design_suggestions():
+    status, resp = api_request("POST", "/api/colours/design-suggestions", request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
+@app.route("/api/palettes", methods=["GET", "POST"])
+def api_palettes():
+    if request.method == "GET":
+        uid_q = f"?userId={session['uid']}" if "uid" in session else ""
+        status, resp = api_request("GET", f"/api/palettes{uid_q}")
+        return jsonify(resp), status
+    payload = request.get_json(silent=True) or {}
+    if "uid" in session and not payload.get("userId"):
+        payload["userId"] = session["uid"]
+    status, resp = api_request("POST", "/api/palettes", payload)
+    return jsonify(resp), status
+
+
+@app.route("/api/palettes/<int:pid>", methods=["PUT", "DELETE"])
+def api_palette_item(pid):
+    if request.method == "PUT":
+        payload = request.get_json(silent=True) or {}
+        if "uid" in session and not payload.get("userId"):
+            payload["userId"] = session["uid"]
+        status, resp = api_request("PUT", f"/api/palettes/{pid}", payload)
+        return jsonify(resp), status
+    status, resp = api_request("DELETE", f"/api/palettes/{pid}")
+    return jsonify(resp), status
 
 
 @app.route("/register", methods=["GET", "POST"])
