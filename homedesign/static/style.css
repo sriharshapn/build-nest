@@ -71,6 +71,16 @@ nav{display:flex;gap:18px;align-items:center}nav a{text-decoration:none}nav a:ho
 .rainbow-ring input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
 .rainbow-ring input[type="color"]::-webkit-color-swatch{border:none;border-radius:50%}
 .hex-input{width:104px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);font:inherit;text-transform:uppercase;background:var(--paper);color:inherit}
+.vis-compare-wrap{position:relative;width:100%;aspect-ratio:1000/558;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#e6e2da;user-select:none}
+.vis-compare-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.vis-after-wrap{position:absolute;inset:0;overflow:hidden}
+.vis-divider{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.45);pointer-events:none;z-index:4}
+.vis-handle{position:absolute;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.vis-badge{position:absolute;top:10px;padding:4px 10px;border-radius:99px;background:rgba(20,35,43,.78);color:#fff;font-size:.78rem;font-weight:600;z-index:5;pointer-events:none}
+.vis-badge.left{left:10px}.vis-badge.right{right:10px}
+.vis-slider-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.vis-slider-row input[type="range"]{flex:1;accent-color:var(--teal)}
+.vis-prompt-box{width:100%;min-height:76px;padding:10px;border:1px solid var(--line);border-radius:var(--r);font:inherit;font-size:.88rem;background:var(--paper);color:inherit;resize:vertical}
 @media(max-width:900px){.studio-grid{grid-template-columns:1fr}.studio-sticky{position:static}}
 footer{border-top:1px solid var(--line);padding:24px clamp(16px,4vw,48px);color:var(--mute);font-size:.9rem}
 @media(max-width:800px){.hero,.detail{grid-template-columns:1fr}.hero-art{height:300px}}

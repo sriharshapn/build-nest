@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}AI Room Visualiser · Roomwright{% endblock %}
+{% block body %}
+<section class="wrap">
+  <div class="row-h" style="flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1 style="margin:0;font-size:clamp(1.7rem,3.2vw,2.4rem);">AI Room Visualiser</h1>
+      <p class="lead">Upload your own room photo or load a saved design, preview coordinated styles with a Before/After slider, estimate makeover costs, and discover matching materials.</p>
+    </div>
+    <div class="acts">
+      <a class="btn sm ghost" href="{{ url_for('colour_studio') }}">Open Colour Studio</a>
+      <a class="btn sm ghost" href="{{ url_for('floor_plan_studio') }}">Floor Plan Studio</a>
+    </div>
+  </div>
+
+  <div class="studio-grid">
+    <!-- Left Column: Before / After Photorealistic Comparison + Palette -->
+    <div class="studio-panel studio-sticky">
+      <div class="row-h">
+        <h2>Before &amp; After Preview</h2>
+        <span id="visStatus" class="meta">Loading room...</span>
+      </div>
+
+      <div class="vis-compare-wrap" id="visCompareWrap">
+        <canvas id="visBeforeCanvas" width="1000" height="558"></canvas>
+        <div class="vis-after-wrap" id="visAfterWrap">
+          <canvas id="visAfterCanvas" width="1000" height="558"></canvas>
+        </div>
+        <div class="vis-divider" id="visDivider" style="left:50%">
+          <div class="vis-handle">↔</div>
+        </div>
+        <span class="vis-badge left">Original</span>
+        <span class="vis-badge right" id="visAfterLabel">Visualised</span>
+      </div>
+
+      <div class="vis-slider-row">
+        <span class="meta">Before</span>
+        <input id="visCompareSlider" type="range" min="0" max="100" value="50" aria-label="Before and after comparison slider">
+        <span class="meta">After</span>
+      </div>
+
+      <!-- Visualised 5-Colour Palette -->
+      <div class="harmony-box">
+        <h3>Visualised Palette</h3>
+        <div class="palette" id="visPaletteStrip"></div>
+        <div class="studio-controls" style="margin-top:12px;">
+          <input id="visSaveName" type="text" placeholder="Palette name (e.g. Visualised Living)" style="flex:1;min-width:170px">
+          <button class="btn sm" id="btnVisSavePalette" type="button">Save to My Palettes</button>
+        </div>
+      </div>
+
+      <!-- AI-Ready Prompt Builder -->
+      <div class="harmony-box">
+        <div class="row-h">
+          <h3>AI-Ready Redesign Prompt</h3>
+          <button class="tog" id="btnCopyPrompt" type="button">Copy Prompt</button>
+        </div>
+        <textarea id="visPromptBox" class="vis-prompt-box" readonly></textarea>
+      </div>
+    </div>
+
+    <!-- Right Column: Controls, Suggestions, Makeover Cost, Matching Products -->
+    <div class="studio-panel">
+      <h2>1. Choose Room Source</h2>
+      <div class="studio-controls">
+        <label class="btn sm ghost" style="cursor:pointer;">
+          Upload Room Photo
+          <input id="visPhotoUpload" type="file" accept="image/*" hidden>
+        </label>
+        <button class="tog" id="btnUseDefaultRoom" type="button">Use BuildNest Sample Room</button>
+      </div>
+
+      <div class="studio-controls">
+        <select id="visDesignSelect" aria-label="Load from Combinations or Saved Designs" style="flex:1;min-width:220px;">
+          <option value="">-- Load from Combinations / Saved Designs --</option>
+          {% if saved_designs %}
+          <optgroup label="My Saved Designs">
+            {% for s in saved_designs %}
+            <option value="{{ s.id }}" data-room="{{ s.room }}" data-style="{{ s.style }}"
+                    data-wall="{{ s.c_wall }}" data-ceiling="{{ s.c_ceiling }}" data-floor="{{ s.c_floor }}"
+                    data-wood="{{ s.c_wood }}" data-accent="{{ s.c_accent }}">
+              ★ {{ s.name }} ({{ s.room }}, {{ s.style }})
+            </option>
+            {% endfor %}
+          </optgroup>
+          {% endif %}
+          <optgroup label="All Ready-made Combinations">
+            {% for c in all_combos %}
+            <option value="{{ c.id }}" data-room="{{ c.room }}" data-style="{{ c.style }}"
+                    data-wall="{{ c.c_wall }}" data-ceiling="{{ c.c_ceiling }}" data-floor="{{ c.c_floor }}"
+                    data-wood="{{ c.c_wood }}" data-accent="{{ c.c_accent }}"
+                    {{ 'selected' if selected and selected.id == c.id }}>
+              {{ c.name }} ({{ c.room }}, {{ c.style }})
+            </option>
+            {% endfor %}
+          </optgroup>
+        </select>
+      </div>
+
+      <h2 style="margin-top:18px;">2. Visualisation Parameters</h2>
+      <div class="studio-controls">
+        <select id="visRoomType" aria-label="Room type">
+          <option value="Living room" {{ 'selected' if selected and selected.room == 'Living room' }}>Living room</option>
+          <option value="Bedroom" {{ 'selected' if selected and selected.room == 'Bedroom' }}>Bedroom</option>
+          <option value="Kitchen" {{ 'selected' if selected and selected.room == 'Kitchen' }}>Kitchen</option>
+          <option value="Bathroom" {{ 'selected' if selected and selected.room == 'Bathroom' }}>Bathroom</option>
+        </select>
+        <select id="visStyle" aria-label="Interior style">
+          <option value="Modern" {{ 'selected' if selected and selected.style == 'Modern' }}>Modern</option>
+          <option value="Minimal" {{ 'selected' if selected and selected.style == 'Minimal' }}>Minimal</option>
+          <option value="Luxury" {{ 'selected' if selected and selected.style == 'Luxury' }}>Luxury</option>
+          <option value="Boho" {{ 'selected' if selected and selected.style == 'Boho' }}>Boho</option>
+          <option value="Classic" {{ 'selected' if selected and selected.style == 'Classic' }}>Classic</option>
+        </select>
+        <select id="visFlooring" aria-label="Flooring type">
+          <option value="Vitrified tiles">Vitrified tiles</option>
+          <option value="Wooden planks">Wooden planks</option>
+          <option value="Italian marble">Italian marble</option>
+          <option value="Granite">Granite</option>
+        </select>
+      </div>
+
+      <div class="studio-controls">
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          Wall Tint
+          <input id="visWallColor" type="color" value="{{ selected.c_wall if selected else '#D9D4CC' }}">
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          Accent
+          <input id="visAccentColor" type="color" value="{{ selected.c_accent if selected else '#2F6F6A' }}">
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          Area (sq.ft.)
+          <input id="visAreaSqFt" type="number" min="50" max="5000" value="240" style="width:90px;">
+        </label>
+      </div>
+
+      <div class="studio-controls">
+        <input id="visNotes" type="text" placeholder="Optional notes (e.g. warm cove lighting, walnut TV console)" style="flex:1;min-width:220px;">
+        <button class="btn sm" id="btnRunVisualiser" type="button">Generate Visualisation</button>
+      </div>
+
+      <!-- Redesign Suggestions -->
+      <div class="harmony-box">
+        <h3>Redesign Suggestions</h3>
+        <ul id="visSuggestionsList" style="margin:8px 0 0 18px;padding:0;"></ul>
+      </div>
+
+      <!-- Estimated Makeover Cost -->
+      <div class="harmony-box">
+        <h3>Estimated Makeover Cost</h3>
+        <div id="visBudgetBox" class="meta">Generating estimate...</div>
+      </div>
+
+      <!-- Matching Materials & Products -->
+      <div class="harmony-box">
+        <h3>Matching Materials &amp; Products</h3>
+        <div id="visProductsList" class="saved-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='visualiser.js') }}"></script>
+{% endblock %}

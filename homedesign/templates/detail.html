@@ -5,7 +5,7 @@
 <h1>{{ c.name }}</h1><p class="lead">{{ c.description }}</p>
 <dl class="elements"><dt>Walls</dt><dd>{{ c.wall }}</dd><dt>Ceiling</dt><dd>{{ c.ceiling }}</dd><dt>Flooring</dt><dd>{{ c.flooring }}</dd>
 <dt>Woodwork</dt><dd>{{ c.woodwork }}</dd><dt>Furniture</dt><dd>{{ c.furniture }}</dd><dt>Lighting</dt><dd>{{ c.lighting }}</dd></dl>
-<div class="acts big"><a class="btn" href="{{ url_for('visualiser') }}">Visualise this design</a>
+<div class="acts big"><a class="btn" href="{{ url_for('visualiser', designId=c.id) }}">Visualise this design</a>
 <button class="tog {{ 'on' if c.id in marks.save }}" data-id="{{ c.id }}" data-kind="save" aria-pressed="{{ 'true' if c.id in marks.save else 'false' }}">Save</button>
 <button class="tog {{ 'on' if c.id in marks.like }}" data-id="{{ c.id }}" data-kind="like" aria-pressed="{{ 'true' if c.id in marks.like else 'false' }}">Like</button></div></div></section>
 <section class="wrap"><h2>More {{ c.room|lower }} designs</h2><div class="grid">{% for c in more %}{% include "_card.html" %}{% endfor %}</div></section>

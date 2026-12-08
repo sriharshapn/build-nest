@@ -358,6 +358,37 @@ def handle(method, path, payload=None):
             "floors": int((payload or {}).get("floors", 1)), "estimatedCost": int(len_ft * wid_ft * 2050 * 0.75)
         }}]}
 
+    if path.startswith("/api/ai/visualize-room"):
+        room = (payload or {}).get("roomType", "Living room")
+        style = (payload or {}).get("style", "Modern").upper()
+        wall_col = (payload or {}).get("wallColour", "")
+        flr_type = (payload or {}).get("flooringType", "vitrified tile")
+        notes = (payload or {}).get("notes", "")
+        st = STYLES.get(style.title(), STYLES["Modern"])
+        palette = {"wall": st[0], "ceiling": st[1], "floor": st[2], "wood": st[3], "accent": st[4]}
+        return 200, {"data": {
+            "mode": "RULE_BASED_FALLBACK",
+            "aiReady": True,
+            "roomType": room,
+            "style": style,
+            "palette": palette,
+            "redesignSuggestions": [
+                f"Apply {wall_col or st[5]} on primary walls for balanced daylight reflection.",
+                f"Pair with {flr_type.lower()} flooring and {st[9].lower()}.",
+                f"Coordinate cabinetry with {st[8].lower()}."
+            ],
+            "notesApplied": notes
+        }}
+
+    if path.startswith("/api/products/filter"):
+        sample_products = [
+            {"id": 1, "productName": "Asian Paints Royale Luxury Emulsion", "category": "PAINTS", "brand": "Asian Paints", "price": 680, "unit": "litre", "colour": "Ivory"},
+            {"id": 2, "productName": "Kajaria Eternity Glossy Vitrified Tile", "category": "TILES", "brand": "Kajaria", "price": 85, "unit": "sq.ft", "colour": "White"},
+            {"id": 3, "productName": "CenturyPly Architect Ply BWP 19mm", "category": "PLYWOOD", "brand": "CenturyPly", "price": 145, "unit": "sq.ft", "colour": "Natural"},
+            {"id": 4, "productName": "Philips Recessed LED Downlight 15W", "category": "LIGHTING", "brand": "Philips", "price": 750, "unit": "piece", "colour": "Warm White"}
+        ]
+        return 200, {"data": {"content": sample_products}}
+
     if path.startswith("/api/ai/estimate-budget"):
         area = float((payload or {}).get("builtUpAreaSqFt", 1200))
         total = int(area * 2050)

@@ -140,7 +140,37 @@ def my_space():
 
 @app.route("/visualiser")
 def visualiser():
-    return render_template("soon.html", title="AI Room Visualiser", text="Feature 3 is the next build. Your saved designs will carry over.")
+    design_id = request.args.get("designId", type=int)
+    _, comb_resp = api_request("GET", "/api/combinations")
+    all_combos = comb_resp if isinstance(comb_resp, list) else []
+    selected = next((c for c in all_combos if c.get("id") == design_id), None)
+
+    saved_designs = []
+    if "uid" in session:
+        _, ms_resp = api_request("GET", f"/api/users/{session['uid']}/my-space")
+        if isinstance(ms_resp, dict):
+            saved_designs = ms_resp.get("saved", [])
+
+    return render_template(
+        "visualiser.html",
+        all_combos=all_combos,
+        saved_designs=saved_designs,
+        selected=selected
+    )
+
+
+@app.route("/api/ai/visualize-room", methods=["POST"])
+def api_ai_visualize_room():
+    status, resp = api_request("POST", "/api/ai/visualize-room", request.get_json(silent=True) or {})
+    return jsonify(resp), status
+
+
+@app.route("/api/products/filter")
+def api_products_filter():
+    qs = urllib.parse.urlencode(request.args.to_dict())
+    suffix = f"?{qs}" if qs else ""
+    status, resp = api_request("GET", f"/api/products/filter{suffix}")
+    return jsonify(resp), status
 
 
 @app.route("/floor-plan-studio")
