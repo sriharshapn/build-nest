@@ -11,6 +11,7 @@ def visualize_with_gemini(payload):
         return None
     try:
         from google import genai
+        from google.genai import types
     except ImportError:
         return None
 
@@ -31,12 +32,12 @@ def visualize_with_gemini(payload):
     )
 
     try:
-        client = genai.Client(api_key=api_key)
-        interaction = client.interactions.create(
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=8000))
+        response = client.models.generate_content(
             model="gemini-3.8-flash",
-            input=prompt,
+            contents=prompt,
         )
-        raw = (interaction.output_text or "").strip()
+        raw = (response.text or "").strip()
         if raw.startswith("```"):
             raw = raw.strip("`").replace("json\n", "", 1).strip()
         parsed = json.loads(raw)
