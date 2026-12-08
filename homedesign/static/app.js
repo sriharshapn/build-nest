@@ -1,6 +1,6 @@
 (function () {
   document.addEventListener("click", async function (e) {
-    var b = e.target.closest(".tog"); if (!b) return;
+    var b = e.target.closest(".tog[data-id][data-kind]"); if (!b) return;
     try {
       var r = await fetch("/api/combinations/" + b.dataset.id + "/" + b.dataset.kind, { method: "POST" });
       if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname); return; }
