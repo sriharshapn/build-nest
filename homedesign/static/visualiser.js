@@ -196,6 +196,7 @@
       });
       var json = await res.json();
       var data = json.data || {};
+      window.__visLastMode = data.mode || "RULE_BASED_FALLBACK";
       if (data.palette) {
         currentPalette = Object.assign({}, data.palette, { wall: wall, accent: accent });
       }
@@ -210,7 +211,8 @@
     renderVisualisedRoom();
     loadBudgetEstimate(area, style);
     loadMatchingProducts();
-    document.getElementById("visStatus").textContent = "Visualisation ready";
+    document.getElementById("visStatus").textContent =
+      (window.__visLastMode === "GEMINI_AI") ? "Visualised with Gemini 3.8 Flash" : "Visualisation ready";
   }
 
   async function loadBudgetEstimate(area, style) {

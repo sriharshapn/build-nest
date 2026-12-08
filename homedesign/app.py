@@ -8,6 +8,7 @@ import urllib.request
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash, abort
 import fallback_store
+import gemini_helper
 import image_config
 
 app = Flask(__name__)
@@ -172,7 +173,11 @@ def visualiser():
 
 @app.route("/api/ai/visualize-room", methods=["POST"])
 def api_ai_visualize_room():
-    status, resp = api_request("POST", "/api/ai/visualize-room", request.get_json(silent=True) or {})
+    payload = request.get_json(silent=True) or {}
+    ai_data = gemini_helper.visualize_with_gemini(payload)
+    if ai_data is not None:
+        return jsonify({"success": True, "message": "Gemini visualisation generated", "data": ai_data}), 200
+    status, resp = api_request("POST", "/api/ai/visualize-room", payload)
     return jsonify(resp), status
 
 
