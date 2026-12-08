@@ -31,59 +31,11 @@
   <div class="studio-grid">
     <!-- Left Column: Live Room Preview + Assigned Parts + Save/Reset -->
     <div class="studio-panel studio-sticky">
-      <h2>Live Room Preview</h2>
-      <svg id="studioSvg" class="room big" viewBox="0 0 400 260" role="img" aria-label="Interactive room colour preview" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="ambientWallShade" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
-            <stop offset="100%" stop-color="#000000" stop-opacity="0.12"/>
-          </linearGradient>
-          <linearGradient id="floorDepth" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#000000" stop-opacity="0.10"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
-          </linearGradient>
-          <linearGradient id="windowDaylight" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="#dce8ef" stop-opacity="0.72"/>
-          </linearGradient>
-          <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.75"/>
-            <stop offset="100%" stop-color="#fff4d6" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <!-- Walls -->
-        <rect id="svgWalls" width="400" height="260" fill="#D9D4CC"/>
-        <rect width="400" height="196" fill="url(#ambientWallShade)" pointer-events="none"/>
-        <!-- Accent wall panel -->
-        <rect id="svgAccentWall" x="20" y="38" width="145" height="154" fill="#2F6F6A" opacity="0.28"/>
-        <!-- Ceiling -->
-        <rect id="svgCeiling" width="400" height="34" fill="#F4F2EE"/>
-        <rect id="svgAccentTrim" y="34" width="400" height="4" fill="#2F6F6A" opacity="0.6"/>
-        <!-- Flooring -->
-        <polygon id="svgFlooring" points="0,196 400,196 400,260 0,260" fill="#B9A58C"/>
-        <polygon points="0,196 400,196 400,260 0,260" fill="url(#floorDepth)" pointer-events="none"/>
-        <rect id="svgWoodTrim" y="192" width="400" height="5" fill="#8A6A4A" opacity="0.75"/>
-        <!-- Door (right) -->
-        <rect id="svgDoors" x="308" y="66" width="66" height="126" rx="2" fill="#8A6A4A" stroke="#5C4332" stroke-width="3"/>
-        <rect x="315" y="74" width="52" height="52" fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.5"/>
-        <rect x="315" y="132" width="52" height="52" fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.5"/>
-        <circle cx="320" cy="132" r="3" fill="#C19A4B"/>
-        <!-- Window (center-right) -->
-        <rect x="204" y="62" width="76" height="86" fill="url(#windowDaylight)" stroke="#8A6A4A" stroke-width="4" id="svgWindowWood"/>
-        <line x1="242" y1="62" x2="242" y2="148" stroke="#8A6A4A" stroke-width="3" id="svgWindowMullion"/>
-        <!-- Woodwork console & floor shadow -->
-        <ellipse cx="240" cy="195" rx="46" ry="4" fill="#000000" opacity="0.14"/>
-        <rect id="svgWoodwork" x="196" y="168" width="88" height="24" rx="3" fill="#8A6A4A"/>
-        <!-- Furniture (sofa) & floor shadow -->
-        <ellipse cx="112" cy="195" rx="74" ry="5" fill="#000000" opacity="0.16"/>
-        <rect id="svgFurniture" x="42" y="144" width="140" height="48" rx="8" fill="#2F6F6A"/>
-        <rect id="svgFurnitureBack" x="42" y="122" width="140" height="28" rx="8" fill="#2F6F6A" opacity="0.92"/>
-        <!-- Accent pendant & cushion -->
-        <circle cx="120" cy="78" r="28" fill="url(#lampGlow)" pointer-events="none"/>
-        <line x1="120" y1="38" x2="120" y2="70" stroke="#8A6A4A" stroke-width="2"/>
-        <circle id="svgAccentLamp" cx="120" cy="78" r="11" fill="#2F6F6A"/>
-        <rect id="svgAccentCushion" x="58" y="132" width="26" height="20" rx="4" fill="#C19A4B"/>
-      </svg>
+      <div class="row-h">
+        <h2>Live Room Preview</h2>
+        <span id="studioRenderStatus" class="meta">Loading studio...</span>
+      </div>
+      <canvas id="studioCanvas" class="room big" width="1000" height="558" role="img" aria-label="Interactive photorealistic room colour preview"></canvas>
 
       <!-- 7 Room Part Assignment Tabs -->
       <div class="part-tabs" id="partTabs" role="tablist" aria-label="Room parts">
