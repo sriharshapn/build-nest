@@ -50,6 +50,7 @@ nav{display:flex;gap:18px;align-items:center}nav a{text-decoration:none}nav a:ho
 .part-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .studio-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .studio-controls input,.studio-controls select{padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);font:inherit;background:var(--paper);color:inherit}
+.studio-controls input[type="color"]{width:46px;height:36px;padding:2px;cursor:pointer;border-radius:var(--r)}
 .swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:14px;max-height:460px;overflow:auto;padding-right:4px}
 .swatch-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;text-align:left;background:transparent;color:inherit;padding:0;font:inherit;transition:transform .12s ease}
 .swatch-card:hover{transform:translateY(-2px);border-color:var(--teal)}

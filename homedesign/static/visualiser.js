@@ -106,22 +106,39 @@
         }
       });
     } else {
-      // Uploaded photo: luminance-preserving ambient wall & style colour grading
+      // Uploaded photo: strong luminance-preserving wall/ceiling colorization + accent tint
       var rgbW = hexToRgb(currentPalette.wall);
       var hslW = rgbToHsl(rgbW[0], rgbW[1], rgbW[2]);
+      var rgbA = hexToRgb(currentPalette.accent);
+      var hslA = rgbToHsl(rgbA[0], rgbA[1], rgbA[2]);
+
       for (var i = 0; i < total; i++) {
         var idx = i * 4;
         var r = basePixels[idx], g = basePixels[idx + 1], b = basePixels[idx + 2];
+        var pHsl = rgbToHsl(r, g, b);
         var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        // Apply stronger tint on brighter neutral wall/ceiling areas, preserve dark furniture shadows
-        var neutralFactor = 1 - Math.min(1, (Math.max(r, g, b) - Math.min(r, g, b)) / 90);
-        var strength = (0.22 + 0.35 * lum) * (0.5 + 0.5 * neutralFactor);
-        var outL = Math.max(0.04, Math.min(0.96, lum * (0.75 + 0.45 * hslW[2])));
-        var q = outL < 0.5 ? outL * (1 + hslW[1]) : outL + hslW[1] - outL * hslW[1];
-        var p = 2 * outL - q;
-        var nr = Math.round(hue2rgb(p, q, hslW[0] + 1 / 3) * 255);
-        var ng = Math.round(hue2rgb(p, q, hslW[0]) * 255);
-        var nb = Math.round(hue2rgb(p, q, hslW[0] - 1 / 3) * 255);
+
+        // Skip blown-out window light (>0.94) and deep pure-black shadows (<0.06)
+        if (lum > 0.94 || lum < 0.06) continue;
+
+        // Neutral surfaces (walls, ceiling, trim) have low saturation; coloured objects use accent
+        var isNeutral = pHsl[1] < 0.25;
+        var targetH = isNeutral ? hslW[0] : hslA[0];
+        var targetS = isNeutral ? hslW[1] : Math.min(1, hslA[1] * 0.85);
+        var targetL = isNeutral ? hslW[2] : hslA[2];
+        var strength = isNeutral ? 0.68 : 0.35;
+
+        var outL = Math.max(0.05, Math.min(0.95, lum * (0.55 + 0.85 * targetL)));
+        var nr, ng, nb;
+        if (targetS === 0) {
+          nr = ng = nb = Math.round(outL * 255);
+        } else {
+          var q = outL < 0.5 ? outL * (1 + targetS) : outL + targetS - outL * targetS;
+          var p = 2 * outL - q;
+          nr = Math.round(hue2rgb(p, q, targetH + 1 / 3) * 255);
+          ng = Math.round(hue2rgb(p, q, targetH) * 255);
+          nb = Math.round(hue2rgb(p, q, targetH - 1 / 3) * 255);
+        }
         out[idx] = Math.round(r * (1 - strength) + nr * strength);
         out[idx + 1] = Math.round(g * (1 - strength) + ng * strength);
         out[idx + 2] = Math.round(b * (1 - strength) + nb * strength);
@@ -291,6 +308,23 @@
 
   document.getElementById("btnUseDefaultRoom").addEventListener("click", loadSampleRoom);
   document.getElementById("btnRunVisualiser").addEventListener("click", runVisualiser);
+
+  document.getElementById("visWallColor").addEventListener("input", function () {
+    currentPalette.wall = this.value.toUpperCase();
+    updatePaletteStrip();
+    updatePrompt();
+    renderVisualisedRoom();
+  });
+
+  document.getElementById("visAccentColor").addEventListener("input", function () {
+    currentPalette.accent = this.value.toUpperCase();
+    updatePaletteStrip();
+    updatePrompt();
+    renderVisualisedRoom();
+  });
+
+  document.getElementById("visStyle").addEventListener("change", runVisualiser);
+  document.getElementById("visRoomType").addEventListener("change", runVisualiser);
 
   document.getElementById("visDesignSelect").addEventListener("change", function () {
     var opt = this.options[this.selectedIndex];

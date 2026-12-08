@@ -59,10 +59,13 @@ def user_marks():
     status, data = api_request("GET", f"/api/users/{session['uid']}/marks")
     if status == 200 and isinstance(data, dict):
         return {
-            "save": set(data.get("save", [])),
-            "like": set(data.get("like", []))
+            "save": set(data.get("save", [])) | set(session.get("marks_save", [])),
+            "like": set(data.get("like", [])) | set(session.get("marks_like", []))
         }
-    return {"save": set(), "like": set()}
+    return {
+        "save": set(session.get("marks_save", [])),
+        "like": set(session.get("marks_like", []))
+    }
 
 
 @app.context_processor
@@ -126,7 +129,15 @@ def api_toggle(cid, kind):
     status, data = api_request("POST", f"/api/combinations/{cid}/{kind}?userId={session['uid']}")
     if status != 200:
         return jsonify(error=data.get("message", "Could not update")), status
-    return jsonify(on=data.get("on", False))
+    on = bool(data.get("on", False))
+    key = f"marks_{kind}"
+    current = set(session.get(key, []))
+    if on:
+        current.add(cid)
+    else:
+        current.discard(cid)
+    session[key] = list(current)
+    return jsonify(on=on)
 
 
 @app.route("/my-space")
