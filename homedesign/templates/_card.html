@@ -1,5 +1,5 @@
 <article class="card" data-room="{{ c.room }}" data-style="{{ c.style }}">
- <a href="{{ url_for('combo', cid=c.id) }}">{{ room(c) }}</a>
+ <a class="card-media" href="{{ url_for('combo', cid=c.id) }}">{{ room(c) }}</a>
  <div class="card-b"><h3><a href="{{ url_for('combo', cid=c.id) }}">{{ c.name }}</a></h3>
  <p class="meta">{{ c.room }}, {{ c.style }}</p>
  <div class="swatches" aria-hidden="true">{% for k in (c.c_wall, c.c_floor, c.c_wood, c.c_accent) %}<i style="background:{{k}}"></i>{% endfor %}</div>

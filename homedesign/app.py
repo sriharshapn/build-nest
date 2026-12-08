@@ -8,6 +8,7 @@ import urllib.request
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash, abort
 import fallback_store
+import image_config
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
@@ -66,7 +67,13 @@ def user_marks():
 
 @app.context_processor
 def inject():
-    return dict(user_name=session.get("uname"), rooms=ROOMS, styles=STYLES, marks=user_marks())
+    return dict(
+        user_name=session.get("uname"),
+        rooms=ROOMS,
+        styles=STYLES,
+        marks=user_marks(),
+        room_image=image_config.get_room_image
+    )
 
 
 @app.route("/")
